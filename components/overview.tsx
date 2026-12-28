@@ -77,7 +77,7 @@ export function Stats() {
 }
 
 function Recommendation() {
-  const { records, view, update } = useWorkspace();
+  const { records, view, edit } = useWorkspace();
   const r = recommended(records);
   return (
     <section className="card recommendation">
@@ -109,14 +109,7 @@ function Recommendation() {
               <PriorityTag level={r.priority} long />
             </div>
             <div className="rec-controls">
-              <button
-                className="btn primary"
-                onClick={() =>
-                  r.status === "In Progress"
-                    ? view(r.id)
-                    : update(r.id, "In Progress", true)
-                }
-              >
+              <button className="btn primary" onClick={() => edit(r.id)}>
                 {r.status === "In Progress" ? "Continue task" : "Start task"}
                 <ArrowRight size={17} />
               </button>

@@ -307,12 +307,49 @@ export function Workspace({ children }: { children: ReactNode }) {
       notify("Feedback added to your action plan");
       router.push("/");
     },
-    update(id, status, open) {
+    storageWarning: warning,
+    edit(id) {
+      const item = records.find((r) => r.id === id);
+      if (item?.status === "Pending")
+        save({
+          ...data,
+          records: records.map((r) =>
+            r.id === id ? withStatus(r, "In Progress") : r,
+          ),
+        });
+      setToast(null);
+      show({ type: "editor", id });
+    },
+    writeAssignment(id, assignment) {
+      save({
+        ...data,
+        records: records.map((r) =>
+          r.id === id
+            ? {
+                ...(assignment.completion ? withStatus(r, "Completed") : r),
+                assignment,
+              }
+            : r,
+        ),
+      });
+      if (assignment.completion) {
+        show(null);
+        notify("Task completed · Progress updated");
+      }
+    },
+    update(id, status) {
+      if (
+        status === "Completed" &&
+        records.find((r) => r.id === id)?.assignment?.original.trim()
+      ) {
+        state.edit(id);
+        return;
+      }
       save({
         ...data,
         records: records.map((r) => (r.id === id ? withStatus(r, status) : r)),
       });
-      show(open ? { type: "detail", id } : null);
+      show(null);
       notify(
         status === "Completed"
           ? "Task completed · Progress updated"

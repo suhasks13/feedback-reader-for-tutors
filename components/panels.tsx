@@ -23,6 +23,7 @@ import {
   type Priority,
   type Source,
 } from "@/lib/feedback";
+import { AssignmentEditor } from "./editor";
 import { useWorkspace, type Panel } from "./context";
 import {
   Empty,
@@ -173,7 +174,7 @@ function AddFeedback() {
 }
 
 function Details({ item: r }: { item: Feedback }) {
-  const { update } = useWorkspace();
+  const { update, edit } = useWorkspace();
   const task = taskFor(r);
   const done = r.status === "Completed";
   return (
@@ -214,35 +215,40 @@ function Details({ item: r }: { item: Feedback }) {
         <strong>{task.action}</strong>
       </section>
       <div className="actions">
-        {r.status === "Pending" && (
-          <button
-            className="btn"
-            onClick={() => update(r.id, "In Progress", true)}
-          >
-            Start task
-          </button>
-        )}
         {r.status === "In Progress" && (
-          <button className="btn" onClick={() => update(r.id, "Pending")}>
+          <button className="text-link" onClick={() => update(r.id, "Pending")}>
             Move to pending
           </button>
         )}
-        <button
-          className="btn primary"
-          onClick={() => update(r.id, done ? "Pending" : "Completed")}
-        >
-          {done ? (
-            <>
-              <RotateCcw size={17} />
-              Reopen task
-            </>
-          ) : (
-            <>
-              <Check size={17} />
-              Mark as completed
-            </>
-          )}
-        </button>
+        {done && r.assignment?.revision !== undefined && (
+          <button className="btn" onClick={() => edit(r.id)}>
+            View assignment
+          </button>
+        )}
+        {(done || !r.assignment?.original.trim()) && (
+          <button
+            className="btn"
+            onClick={() => update(r.id, done ? "Pending" : "Completed")}
+          >
+            {done ? (
+              <>
+                <RotateCcw size={17} />
+                Reopen task
+              </>
+            ) : (
+              <>
+                <Check size={17} />
+                Mark as completed
+              </>
+            )}
+          </button>
+        )}
+        {!done && (
+          <button className="btn primary" onClick={() => edit(r.id)}>
+            {r.status === "Pending" ? "Start task" : "Continue task"}
+            <ArrowRight size={16} />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -312,6 +318,21 @@ export function Panels({ panel }: { panel: Panel }) {
           <AddFeedback />
         </Modal>
       );
+    case "editor": {
+      const item = records.find((r) => r.id === panel.id);
+      return (
+        <Modal title="Assignment editor" close={close}>
+          {item ? (
+            <AssignmentEditor key={item.id} item={item} />
+          ) : (
+            <Empty
+              title="Task removed"
+              body="This task is no longer available."
+            />
+          )}
+        </Modal>
+      );
+    }
     case "detail": {
       const item = records.find((r) => r.id === panel.id);
       return (
@@ -368,9 +389,9 @@ export function Panels({ panel }: { panel: Panel }) {
                 Track your work
               </h3>
               <p>
-                Open a task to start it or mark it as completed. Pending totals
-                include work in progress. You can reopen any completed task from
-                Progress.
+                Choose Start task, paste the original and select Start editing.
+                The editor checks your changes locally. Review the results, then
+                mark the task as completed. You can reopen it from Progress.
               </p>
             </section>
             <section>
@@ -396,8 +417,8 @@ export function Panels({ panel }: { panel: Panel }) {
           compact
         >
           <p className="muted">
-            This will permanently remove all {records.length} feedback entries
-            and their task history from this browser.
+            This will permanently remove all {records.length} feedback entries,
+            assignment drafts and their task history from this browser.
             {restoring && " The 12 sample entries will replace them."} You can
             download a copy in Settings first.
           </p>

@@ -50,7 +50,7 @@ function FeedbackCard({ r }: { r: Feedback }) {
 }
 
 function TaskCard({ r }: { r: Feedback }) {
-  const { view, update } = useWorkspace();
+  const { view, update, edit } = useWorkspace();
   const task = taskFor(r);
   const done = r.status === "Completed";
   return (
@@ -68,22 +68,31 @@ function TaskCard({ r }: { r: Feedback }) {
           <span>{r.title}</span>
           <ArrowUpRight size={16} />
         </button>
-        <button
-          className="btn"
-          onClick={() => update(r.id, done ? "Pending" : "Completed")}
-        >
-          {done ? (
-            <>
-              <RotateCcw size={16} />
-              Reopen task
-            </>
-          ) : (
-            <>
-              <Check size={16} />
-              Mark as completed
-            </>
+        <div className="flex items-center gap-3 flex-wrap">
+          {!done && (
+            <button className="text-link" onClick={() => edit(r.id)}>
+              {r.status === "Pending" ? "Start task" : "Continue task"}
+            </button>
           )}
-        </button>
+          {(done || !r.assignment?.original.trim()) && (
+            <button
+              className="btn"
+              onClick={() => update(r.id, done ? "Pending" : "Completed")}
+            >
+              {done ? (
+                <>
+                  <RotateCcw size={16} />
+                  Reopen task
+                </>
+              ) : (
+                <>
+                  <Check size={16} />
+                  Mark as completed
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
